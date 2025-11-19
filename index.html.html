@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小朋友阅读乐园</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#4A90E2',
+            secondary: '#FF6B6B',
+            accent: '#FFD166',
+            success: '#06D6A0',
+            info: '#118AB2',
+            light: '#F8F9FA',
+            dark: '#212529',
+            'primary-light': '#7CB9E8',
+            'secondary-light': '#FF9E9E',
+            'accent-light': '#FFE099',
+          },
+          fontFamily: {
+            sans: ['Arial Rounded MT Bold', 'Varela Round', 'sans-serif'],
+          },
+          animation: {
+            'bounce-slow': 'bounce 2s infinite',
+            'spin-slow': 'spin 3s linear infinite',
+            'wiggle': 'wiggle 1s ease-in-out infinite',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            wiggle: {
+              '0%, 100%': { transform: 'rotate(-3deg)' },
+              '50%': { transform: 'rotate(3deg)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .text-shadow-lg {
+        text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+      }
+      .btn-pop {
+        transition: transform 0.2s;
+      }
+      .btn-pop:hover {
+        transform: scale(1.05);
+      }
+      .btn-pop:active {
+        transform: scale(0.95);
+      }
+      .character-highlight {
+        @apply bg-yellow-200 px-1 py-0.5 rounded cursor-pointer relative hover:bg-yellow-300 transition-all duration-200;
+      }
+      .character-highlight::after {
+        content: '🔊';
+        @apply absolute -right-6 -top-2 opacity-70;
+      }
+      .calendar-day {
+        @apply aspect-square flex flex-col items-center justify-center rounded-lg cursor-pointer transition-all duration-300 text-xl font-bold;
+      }
+      .calendar-day:hover:not(.calendar-day-disabled) {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      }
+      .calendar-day-completed {
+        @apply bg-green-100 border-2 border-green-500;
+      }
+      .calendar-day-current {
+        @apply bg-blue-100 border-2 border-blue-500 ring-4 ring-blue-300;
+      }
+      .calendar-day-future {
+        @apply bg-gray-100 text-gray-400 border border-gray-200;
+      }
+      .calendar-day-today {
+        @apply bg-yellow-100 border-2 border-yellow-500 ring-4 ring-yellow-300;
+      }
+      .badge {
+        @apply inline-block px-2 py-1 text-xs font-semibold rounded-full;
+      }
+      .badge-primary {
+        @apply bg-blue-100 text-blue-800;
+      }
+      .badge-success {
+        @apply bg-green-100 text-green-800;
+      }
+      .badge-warning {
+        @apply bg-yellow-100 text-yellow-800;
+      }
+      .badge-danger {
+        @apply bg-red-100 text-red-800;
+      }
+      .progress-bar {
+        @apply h-4 rounded-full bg-gray-200 overflow-hidden;
+      }
+      .progress-bar-fill {
+        @apply h-full rounded-full transition-all duration-500 ease-out;
+      }
+      .confetti {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        opacity: 0;
+        animation: confetti 5s ease-in-out infinite;
+      }
+      @keyframes confetti {
+        0% {
+          transform: translateY(0) rotate(0deg);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(100vh) rotate(720deg);
+          opacity: 0;
+        }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen">
+  <!-- 顶部导航栏 -->
+  <nav class="bg-primary text-white shadow-lg">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <img src="https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ab0655e9b2d54b53a9ac5edd36626203~tplv-a9rns2rl98-image.image?rcl=20251119192046B4C6540E43C5C2DB6C25&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1766143270&x-signature=Q59RbjWzz%2FZ2dHaHrZ01MMPFhzk%3D" alt="日历图标" class="w-10 h-10 rounded-full">
+        <h1 class="text-2xl font-bold text-shadow">小朋友阅读乐园</h1>
+      </div>
+      <div class="flex items-center space-x-4">
+        <div class="flex items-center bg-white bg-opacity-20 rounded-full px-3 py-1">
+          <i class="fa fa-star text-accent mr-1"></i>
+          <span id="user-points" class="font-bold">0</span>
+        </div>
+        <button id="achievement-btn" class="bg-secondary hover:bg-secondary-light rounded-full p-2 transition-colors">
+          <i class="fa fa-trophy text-accent text-xl"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 py-6">
+    <!-- 欢迎区域 -->
+    <section id="welcome-section" class="mb-8">
+      <div class="bg-white rounded-2xl shadow-xl p-6 flex flex-col md:flex-row items-center">
+        <div class="md:w-2/3 mb-4 md:mb-0 md:pr-6">
+          <h2 class="text-3xl font-bold text-primary mb-3">欢迎来到阅读乐园！</h2>
+          <p class="text-lg text-gray-700 mb-4">小朋友，每天阅读一篇小故事，认识新的汉字，就能获得积分和徽章哦！</p>
+          <div class="flex flex-wrap gap-3">
+            <div class="bg-blue-100 rounded-lg px-4 py-2 flex items-center">
+              <i class="fa fa-book text-primary mr-2 text-xl"></i>
+              <div>
+                <p class="text-sm text-gray-600">已阅读</p>
+                <p id="days-read" class="font-bold text-primary text-xl">0 天</p>
+              </div>
+            </div>
+            <div class="bg-green-100 rounded-lg px-4 py-2 flex items-center">
+              <i class="fa fa-font text-success mr-2 text-xl"></i>
+              <div>
+                <p class="text-sm text-gray-600">认识汉字</p>
+                <p id="chars-learned" class="font-bold text-success text-xl">0 个</p>
+              </div>
+            </div>
+            <div class="bg-yellow-100 rounded-lg px-4 py-2 flex items-center">
+              <i class="fa fa-trophy text-accent mr-2 text-xl"></i>
+              <div>
+                <p class="text-sm text-gray-600">获得徽章</p>
+                <p id="badges-earned" class="font-bold text-yellow-600 text-xl">0 个</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="md:w-1/3 flex justify-center">
+          <img src="https://p3-doubao-search-sign.byteimg.com/tos-cn-i-be4g95zd3a/2093556262046007298~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1779103256&x-signature=P4U9tRMIHFM%2Bgx6OsJxKmweJ%2BN8%3D" alt="小朋友阅读" class="rounded-xl shadow-lg max-h-48 object-contain">
+        </div>
+      </div>
+    </section>
+
+    <!-- 日历区域 -->
+    <section id="calendar-section" class="mb-8">
+      <div class="bg-white rounded-2xl shadow-xl p-6">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-primary">阅读日历</h2>
+          <div class="flex space-x-2">
+            <button id="prev-month" class="bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors">
+              <i class="fa fa-chevron-left text-gray-600"></i>
+            </button>
+            <h3 id="current-month" class="text-xl font-semibold text-gray-700 flex items-center">2025年11月</h3>
+            <button id="next-month" class="bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors">
+              <i class="fa fa-chevron-right text-gray-600"></i>
+            </button>
+          </div>
+        </div>
+        
+        <!-- 星期标题 -->
+        <div class="grid grid-cols-7 gap-2 mb-2">
+          <div class="text-center font-semibold text-gray-600">日</div>
+          <div class="text-center font-semibold text-gray-600">一</div>
+          <div class="text-center font-semibold text-gray-600">二</div>
+          <div class="text-center font-semibold text-gray-600">三</div>
+          <div class="text-center font-semibold text-gray-600">四</div>
+          <div class="text-center font-semibold text-gray-600">五</div>
+          <div class="text-center font-semibold text-gray-600">六</div>
+        </div>
+        
+        <!-- 日历网格 -->
+        <div id="calendar-grid" class="grid grid-cols-7 gap-2">
+          <!-- 日历天数将通过JavaScript动态生成 -->
+        </div>
+        
+        <!-- 图例 -->
+        <div class="flex flex-wrap gap-4 mt-6">
+          <div class="flex items-center">
+            <div class="w-4 h-4 bg-blue-100 border-2 border-blue-500 rounded mr-2"></div>
+            <span class="text-sm text-gray-600">今天</span>
+          </div>
+          <div class="flex items-center">
+            <div class="w-4 h-4 bg-green-100 border-2 border-green-500 rounded mr-2"></div>
+            <span class="text-sm text-gray-600">已阅读</span>
+          </div>
+          <div class="flex items-center">
+            <div class="w-4 h-4 bg-gray-100 border border-gray-200 rounded mr-2"></div>
+            <span class="text-sm text-gray-600">未到</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 故事阅读区域 -->
+    <section id="story-section" class="mb-8 hidden">
+      <div class="bg-white rounded-2xl shadow-xl p-6">
+        <div class="flex justify-between items-center mb-6">
+          <button id="back-to-calendar" class="bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors">
+            <i class="fa fa-arrow-left text-gray-600"></i>
+          </button>
+          <h2 id="story-date" class="text-2xl font-bold text-primary">2025年11月19日</h2>
+          <div class="w-8"></div> <!-- 占位，保持标题居中 -->
+        </div>
+        
+        <div class="mb-6">
+          <div class="flex items-center justify-center mb-4">
+            <img id="story-image" src="https://p3-doubao-search-sign.byteimg.com/labis/f6764df2cd8174d7aefd5f9e19d7ff47~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1779103256&x-signature=Ct1Ok1fGnxFIqkHMHvoWL9L89rI%3D" alt="故事插图" class="rounded-xl shadow-lg max-h-48 object-contain">
+          </div>
+          <h3 id="story-title" class="text-2xl font-bold text-center text-gray-800 mb-4">小兔子乖乖</h3>
+        </div>
+        
+        <div class="bg-blue-50 rounded-xl p-4 mb-6">
+          <h4 class="text-lg font-semibold text-primary mb-2">今日新字：</h4>
+          <div id="new-characters" class="flex flex-wrap gap-2">
+            <span class="character-highlight text-lg">兔</span>
+            <span class="character-highlight text-lg">乖</span>
+            <span class="character-highlight text-lg">门</span>
+            <span class="character-highlight text-lg">妈</span>
+            <span class="character-highlight text-lg">爸</span>
+          </div>
+        </div>
+        
+        <div id="story-content" class="text-lg leading-relaxed mb-6 bg-gray-50 rounded-xl p-6">
+          <p>从前，有一个<span class="character-highlight">小</span><span class="character-highlight">兔</span>子，它很<span class="character-highlight">乖</span>巧。</p>
+          <p>一天，兔<span class="character-highlight">妈</span>妈要出门买菜，对小兔子说："你要乖乖在家，不要给陌生人开<span class="character-highlight">门</span>。"</p>
+          <p>小兔子说："妈<span class="character-highlight">妈</span>放心，我会很乖的。"</p>
+          <p>兔妈妈走后，一只大灰狼来了，它想吃掉小兔子。</p>
+          <p>大灰狼敲了敲<span class="character-highlight">门</span>，粗着嗓子说："小兔子，快开<span class="character-highlight">门</span>，我是你妈<span class="character-highlight">妈</span>。"</p>
+          <p>小兔子从窗户往外看，看到是大灰狼，就说："你不是我妈妈，我妈妈的声音不是这样的。"</p>
+          <p>大灰狼想了想，就用爪子捂住自己的嗓子，又敲了敲门："小兔子，快开门，我是你妈妈。"</p>
+          <p>小兔子又从窗户往外看，看到大灰狼的爪子，就说："你不是我妈妈，我妈妈的爪子不是这样的。"</p>
+          <p>大灰狼没办法，只好走了。</p>
+          <p>过了一会儿，兔妈妈回来了，它敲了敲门，温柔地说："小兔子，快开门，我是你妈妈。"</p>
+          <p>小兔子从窗户往外看，看到是妈妈，就高兴地打开了门。</p>
+          <p>兔妈妈笑着说："我的小兔子真是个乖孩子！"</p>
+          <p>小兔子说："妈妈，我很乖，没有给陌生人开门。"</p>
+          <p>兔妈妈听了，开心地笑了。</p>
+          <p>这时，兔爸<span class="character-highlight">爸</span>也回来了，他们一家人开心地吃起了妈妈买的胡萝卜。</p>
+        </div>
+        
+        <div class="flex justify-center">
+          <button id="complete-story" class="bg-success hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all btn-pop flex items-center">
+            <i class="fa fa-check-circle mr-2"></i>
+            完成阅读
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 成就徽章区域 -->
+    <section id="achievement-section" class="mb-8 hidden">
+      <div class="bg-white rounded-2xl shadow-xl p-6">
+        <div class="flex justify-between items-center mb-6">
+          <button id="back-to-main" class="bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors">
+            <i class="fa fa-arrow-left text-gray-600"></i>
+          </button>
+          <h2 class="text-2xl font-bold text-primary">我的成就</h2>
+          <div class="w-8"></div> <!-- 占位，保持标题居中 -->
+        </div>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <!-- 徽章1 -->
+          <div class="bg-yellow-50 rounded-xl p-4 text-center">
+            <div class="w-20 h-20 mx-auto mb-3 bg-yellow-100 rounded-full flex items-center justify-center">
+              <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/b5fd3791cc604e6bb759e0b8a6349c7d~tplv-a9rns2rl98-image.image?rcl=20251119192046B4C6540E43C5C2DB6C25&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1766143270&x-signature=owE2JpHXJlGEHzWIRKNsnQAdmbw%3D" alt="阅读小达人" class="w-16 h-16 object-contain">
+            </div>
+            <h3 class="font-bold text-lg mb-1">阅读小达人</h3>
+            <p class="text-sm text-gray-600 mb-2">连续阅读7天</p>
+            <div class="progress-bar">
+              <div id="badge-1-progress" class="progress-bar-fill bg-yellow-500" style="width: 0%"></div>
+            </div>
+            <p id="badge-1-status" class="text-xs text-gray-500 mt-1">已连续阅读0天</p>
+          </div>
+          
+          <!-- 徽章2 -->
+          <div class="bg-blue-50 rounded-xl p-4 text-center">
+            <div class="w-20 h-20 mx-auto mb-3 bg-blue-100 rounded-full flex items-center justify-center">
+              <i class="fa fa-book text-blue-500 text-4xl"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1">故事王</h3>
+            <p class="text-sm text-gray-600 mb-2">阅读15个故事</p>
+            <div class="progress-bar">
+              <div id="badge-2-progress" class="progress-bar-fill bg-blue-500" style="width: 0%"></div>
+            </div>
+            <p id="badge-2-status" class="text-xs text-gray-500 mt-1">已阅读0个故事</p>
+          </div>
+          
+          <!-- 徽章3 -->
+          <div class="bg-green-50 rounded-xl p-4 text-center">
+            <div class="w-20 h-20 mx-auto mb-3 bg-green-100 rounded-full flex items-center justify-center">
+              <i class="fa fa-font text-green-500 text-4xl"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1">识字能手</h3>
+            <p class="text-sm text-gray-600 mb-2">认识50个新字</p>
+            <div class="progress-bar">
+              <div id="badge-3-progress" class="progress-bar-fill bg-green-500" style="width: 0%"></div>
+            </div>
+            <p id="badge-3-status" class="text-xs text-gray-500 mt-1">已认识0个新字</p>
+          </div>
+          
+          <!-- 徽章4 -->
+          <div class="bg-purple-50 rounded-xl p-4 text-center">
+            <div class="w-20 h-20 mx-auto mb-3 bg-purple-100 rounded-full flex items-center justify-center">
+              <i class="fa fa-calendar-check-o text-purple-500 text-4xl"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1">坚持不懈</h3>
+            <p class="text-sm text-gray-600 mb-2">每月阅读25天</p>
+            <div class="progress-bar">
+              <div id="badge-4-progress" class="progress-bar-fill bg-purple-500" style="width: 0%"></div>
+            </div>
+            <p id="badge-4-status" class="text-xs text-gray-500 mt-1">本月已阅读0天</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 完成阅读弹窗 -->
+    <div id="completion-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 transform transition-all">
+        <div class="text-center">
+          <div class="w-24 h-24 mx-auto mb-4 bg-yellow-100 rounded-full flex items-center justify-center">
+            <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/b5fd3791cc604e6bb759e0b8a6349c7d~tplv-a9rns2rl98-image.image?rcl=20251119192046B4C6540E43C5C2DB6C25&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1766143270&x-signature=owE2JpHXJlGEHzWIRKNsnQAdmbw%3D" alt="奖励徽章" class="w-20 h-20 object-contain animate-bounce-slow">
+          </div>
+          <h3 class="text-2xl font-bold text-primary mb-2">太棒了！</h3>
+          <p class="text-lg text-gray-700 mb-4">你完成了今天的阅读任务！</p>
+          <div class="bg-yellow-50 rounded-lg p-3 mb-6">
+            <p class="text-center">获得 <span id="reward-points" class="font-bold text-yellow-600 text-xl">10</span> 积分</p>
+          </div>
+          <div class="flex justify-center">
+            <button id="close-modal" class="bg-primary hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-full shadow-md transition-all btn-pop">
+              继续阅读
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 底部导航 -->
+  <footer class="bg-primary text-white py-4">
+    <div class="container mx-auto px-4 text-center">
+      <p>小朋友阅读乐园 &copy; 2025</p>
+      <p class="text-sm mt-1">让阅读成为习惯，让学习充满乐趣</p>
+    </div>
+  </footer>
+
+  <script>
+    // 故事数据
+    const stories = [
+      {
+        date: '2025-11-15',
+        title: '小兔子乖乖',
+        image: 'https://p3-doubao-search-sign.byteimg.com/labis/f6764df2cd8174d7aefd5f9e19d7ff47~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1779103256&x-signature=Ct1Ok1fGnxFIqkHMHvoWL9L89rI%3D',
+        newCharacters: ['兔', '乖', '门', '妈', '爸'],
+        content: `
+          <p>从前，有一个<span class="character-highlight">小</span><span class="character-highlight">兔</span>子，它很<span class="character-highlight">乖</span>巧。</p>
+          <p>一天，兔<span class="character-highlight">妈</span>妈要出门买菜，对小兔子说："你要乖乖在家，不要给陌生人开<span class="character-highlight">门</span>。"</p>
+          <p>小兔子说："妈<span class="character-highlight">妈</span>放心，我会很乖的。"</p>
+          <p>兔妈妈走后，一只大灰狼来了，它想吃掉小兔子。</p>
+          <p>大灰狼敲了敲<span class="character-highlight">门</span>，粗着嗓子说："小兔子，快开<span class="character-highlight">门</span>，我是你妈<span class="character-highlight">妈</span>。"</p>
+          <p>小兔子从窗户往外看，看到是大灰狼，就说："你不是我妈妈，我妈妈的声音不是这样的。"</p>
+          <p>大灰狼想了想，就用爪子捂住自己的嗓子，又敲了敲门："小兔子，快开门，我是你妈妈。"</p>
+          <p>小兔子又从窗户往外看，看到大灰狼的爪子，就说："你不是我妈妈，我妈妈的爪子不是这样的。"</p>
+          <p>大灰狼没办法，只好走了。</p>
+          <p>过了一会儿，兔妈妈回来了，它敲了敲门，温柔地说："小兔子，快开门，我是你妈妈。"</p>
+          <p>小兔子从窗户往外看，看到是妈妈，就高兴地打开了门。</p>
+          <p>兔妈妈笑着说："我的小兔子真是个乖孩子！"</p>
+          <p>小兔子说："妈妈，我很乖，没有给陌生人开门。"</p>
+          <p>兔妈妈听了，开心地笑了。</p>
+          <p>这时，兔爸<span class="character-highlight">爸</span>也回来了，他们一家人开心地吃起了妈妈买的胡萝卜。</p>
+        `
+      },
+      {
+        date: '2025-11-16',
+        title: '三只小猪',
+        image: 'https://p11-doubao-search-sign.byteimg.com/labis/60b54ec3b6c8b61caba1259cbc421736~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1779103256&x-signature=klZNV9LK%2FpaPEI8YQHv6B2O4OcQ%3D',
+        newCharacters: ['猪', '房', '草', '木', '砖'],
+        content: `
+          <p>从前，有三只小<span class="character-highlight">猪</span>，它们要离开妈妈，自己建<span class="character-highlight">房</span>子住。</p>
+          <p>第一只小猪用<span class="character-highlight">草</span>建了一座房子。房子很快就建好了，小猪开心地住了进去。</p>
+          <p>一天，一只大灰狼来了，它看到草房子，就用力一吹，草房子就倒了。第一只小猪赶紧跑到第二只小猪家里。</p>
+          <p>第二只小猪用<span class="character-highlight">木</span>头建了一座房子。它觉得木头房子比草房子结实多了。</p>
+          <p>大灰狼追到木房子前，它用力撞了撞，木房子也倒了。两只小猪赶紧跑到第三只小猪家里。</p>
+          <p>第三只小猪用<span class="character-highlight">砖</span>头建了一座房子。它建房子花了很长时间，因为它想建一座最结实的房子。</p>
+          <p>大灰狼追到砖房子前，它用力吹，房子不动；它用力撞，房子还是不动。</p>
+          <p>大灰狼生气了，它想从烟囱爬进去。聪明的小猪们在烟囱下面烧了一锅开水。</p>
+          <p>大灰狼从烟囱爬下来，正好掉进开水里，被烫得嗷嗷直叫，赶紧跑掉了。</p>
+          <p>从此，三只小猪在结实的砖房子里过着安全快乐的生活。</p>
+        `
+      },
+      {
+        date: '2025-11-17',
+        title: '龟兔赛跑',
+        image: 'https://p26-doubao-search-sign.byteimg.com/tos-cn-i-be4g95zd3a/1918733011343900684~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1779103256&x-signature=FvEOYsNclBgNcx5MHgnq7xYHMB8%3D',
+        newCharacters: ['龟', '兔', '赛', '跑', '慢'],
+        content: `
+          <p>森林里要举行一场<span class="character-highlight">赛</span><span class="character-highlight">跑</span>比赛，参加比赛的有小<span class="character-highlight">兔</span>子和乌<span class="character-highlight">龟</span>。</p>
+          <p>小兔子跑得很快，它觉得乌龟爬得太慢了，肯定赢不了比赛。</p>
+          <p>比赛开始了，小兔子一下子就跑出去很远，把乌龟远远地甩在了后面。</p>
+          <p>小兔子跑到一棵大树下，觉得有点累了，它想："乌龟爬得那么<span class="character-highlight">慢</span>，我睡一会儿再跑也来得及。"</p>
+          <p>于是，小兔子就在大树下睡着了。</p>
+          <p>乌龟虽然爬得慢，但它一直不停地爬。它爬过了草地，爬过了小河，爬过了山坡。</p>
+          <p>当小兔子醒来的时候，太阳已经快下山了。它赶紧向终点跑去，可是已经晚了。</p>
+          <p>乌龟已经爬到了终点，赢得了比赛。</p>
+          <p>小兔子很后悔，它明白了一个道理：做事情不能骄傲，要坚持到底。</p>
+        `
+      },
+      {
+        date: '2025-11-18',
+        title: '小红帽',
+        image: 'https://p3-doubao-search-sign.byteimg.com/labis/382c813da380cd13fb3e36ea61a3de69~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1779103256&x-signature=IaizloEWko50ZS7dG7sJZbNBdDY%3D',
+        newCharacters: ['帽', '奶', '姥', '狼', '猎'],
+        content: `
+          <p>从前，有一个小女孩，她总是戴着一顶红色的小<span class="character-highlight">帽</span>子，大家都叫她小红帽。</p>
+          <p>一天，妈妈让小红帽把蛋糕和葡萄酒送给住在森林里的<span class="character-highlight">奶</span><span class="character-highlight">姥</span>姥。</p>
+          <p>妈妈叮嘱小红帽："路上要小心，不要离开小路，也不要和陌生人说话。"</p>
+          <p>小红帽走在森林里，遇到了一只大灰<span class="character-highlight">狼</span>。</p>
+          <p>大灰狼问小红帽要去哪里，小红帽忘记了妈妈的话，告诉了大灰狼她要去姥姥家。</p>
+          <p>大灰狼想："这个小女孩看起来很好吃，她的姥姥看起来也很好吃。"</p>
+          <p>于是，大灰狼骗小红帽去采野花，自己则跑到了姥姥家，把姥姥吞进了肚子里。</p>
+          <p>然后，大灰狼穿上姥姥的衣服，躺在床上，等着小红帽来。</p>
+          <p>小红帽来到姥姥家，觉得姥姥看起来很奇怪。</p>
+          <p>她说："姥姥，你的耳朵怎么这么大？"</p>
+          <p>大灰狼说："为了更好地听你说话呀。"</p>
+          <p>小红帽又问："姥姥，你的眼睛怎么这么大？"</p>
+          <p>大灰狼说："为了更好地看你呀。"</p>
+          <p>小红帽接着问："姥姥，你的手怎么这么大？"</p>
+          <p>大灰狼说："为了更好地抱你呀。"</p>
+          <p>最后，小红帽问："姥姥，你的嘴巴怎么这么大，这么可怕？"</p>
+          <p>大灰狼张开嘴巴，把小红帽也吞进了肚子里。</p>
+          <p>大灰狼吃饱了，就躺在床上睡着了，还打着响亮的呼噜。</p>
+          <p>这时，一位<span class="character-highlight">猎</span>人路过姥姥家，他听到了大灰狼的呼噜声，觉得很奇怪。</p>
+          <p>猎人走进屋里，看到大灰狼躺在床上，他想："这个老妇人一定在狼的肚子里。"</p>
+          <p>于是，猎人拿起剪刀，小心地剪开了大灰狼的肚子。</p>
+          <p>小红帽先跳了出来，然后是姥姥。</p>
+          <p>他们找来大石头，填进了大灰狼的肚子里。</p>
+          <p>大灰狼醒来后，觉得肚子很沉，它想站起来，可是石头太重了，它又倒下去，再也没有站起来。</p>
+          <p>从此，小红帽再也不敢不听妈妈的话了。</p>
+        `
+      },
+      {
+        date: '2025-11-19',
+        title: '小猫钓鱼',
+        image: 'https://p26-doubao-search-sign.byteimg.com/tos-cn-i-be4g95zd3a/956979470327480326~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1779103256&x-signature=pJ4qMNxh0phLn%2FL6w3jlzfJ0AUY%3D',
+        newCharacters: ['猫', '钓', '鱼', '蜻', '蜓'],
+        content: `
+          <p>从前，有一只小<span class="character-highlight">猫</span>，它很喜欢<span class="character-highlight">钓</span><span class="character-highlight">鱼</span>。</p>
+          <p>一天，小猫拿着鱼竿和水桶，来到河边钓鱼。</p>
+          <p>小猫坐在河边，静静地等着鱼儿上钩。</p>
+          <p>突然，一只美丽的<span class="character-highlight">蜻</span><span class="character-highlight">蜓</span>飞了过来，它在小猫的头顶上盘旋。</p>
+          <p>小猫放下鱼竿，去追蜻蜓。可是蜻蜓飞得太快了，小猫没有追上。</p>
+          <p>小猫回到河边，继续钓鱼。</p>
+          <p>过了一会儿，一只漂亮的蝴蝶飞了过来，它在花丛中飞舞。</p>
+          <p>小猫又放下鱼竿，去追蝴蝶。可是蝴蝶也飞得太快了，小猫还是没有追上。</p>
+          <p>小猫回到河边，发现鱼竿还在，可是桶里一条鱼也没有。</p>
+          <p>小猫有点难过，它想："我一定要钓到鱼。"</p>
+          <p>于是，小猫坐在河边，一动不动地等着鱼儿上钩。</p>
+          <p>过了一会儿，鱼竿动了一下，小猫赶紧拉起鱼竿，一条大鱼被钓了上来。</p>
+          <p>小猫高兴极了，它把大鱼放进水桶里。</p>
+          <p>从那以后，小猫明白了一个道理：做事情要专心，不能三心二意。</p>
+        `
+      },
+      {
+        date: '2025-11-20',
+        title: '小蝌蚪找妈妈',
+        image: 'https://p3-doubao-search-sign.byteimg.com/labis/d87e90fc7b9f7cc61dfd9490cf716c02~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1779103256&x-signature=0giGPZHxccxaNohdZDPRV8y%2F7ZE%3D',
+        newCharacters: ['蝌', '蚪', '变', '蛙', '跳'],
+        content: `
+          <p>春天来了，池塘里有许多小<span class="character-highlight">蝌</span><span class="character-highlight">蚪</span>。它们长着大大的脑袋，长长的尾巴，在水里游来游去。</p>
+          <p>小蝌蚪们不知道自己的妈妈是谁，它们决定去找妈妈。</p>
+          <p>小蝌蚪们游啊游，遇到了一条鲤鱼。</p>
+          <p>它们问鲤鱼："鲤鱼阿姨，您知道我们的妈妈在哪里吗？"</p>
+          <p>鲤鱼说："你们的妈妈有四条腿，宽嘴巴。你们到前面去找找吧。"</p>
+          <p>小蝌蚪们继续游，遇到了一只乌龟。</p>
+          <p>它们高兴地说："妈妈，妈妈！"</p>
+          <p>乌龟笑着说："我不是你们的妈妈，你们的妈妈穿着绿衣服，唱起歌来'呱呱呱'。"</p>
+          <p>小蝌蚪们继续游，突然听到"呱呱呱"的叫声。</p>
+          <p>它们游过去，看到一只绿衣服的动物，它有四条腿，宽嘴巴，正坐在荷叶上唱歌。</p>
+          <p>小蝌蚪们问："您是我们的妈妈吗？"</p>
+          <p>那只动物笑着说："是的，我就是你们的妈妈。"</p>
+          <p>小蝌蚪们奇怪地问："可是我们长得和您不一样啊。"</p>
+          <p>妈妈说："你们会慢慢<span class="character-highlight">变</span>化的。过一段时间，你们会长出后腿，然后长出前腿，尾巴会慢慢变短，最后就会变成和妈妈一样的小<span class="character-highlight">蛙</span>蛙了。"</p>
+          <p>小蝌蚪们听了，开心极了。它们和妈妈一起在池塘里生活。</p>
+          <p>过了一段时间，小蝌蚪们真的长出了后腿，然后长出了前腿，尾巴慢慢变短了。</p>
+          <p>最后，它们变成了小青蛙，学会了在陆地上<span class="character-highlight">跳</span>跃。</p>
+          <p>小青蛙们跟着妈妈一起捉害虫，保护庄稼。</p>
+        `
+      }
+    ];
+
+    // 用户数据
+    let userData = {
+      completedDays: [],
+      points: 0,
+      learnedCharacters: [],
+      consecutiveDays: 0,
+      lastReadDate: null,
+      badges: {
+        readingStar: {
+          name: "阅读小达人",
+          description: "连续阅读7天",
+          progress: 0,
+          target: 7,
+          earned: false
+        },
+        storyKing: {
+          name: "故事王",
+          description: "阅读15个故事",
+          progress: 0,
+          target: 15,
+          earned: false
+        },
+        characterMaster: {
+          name: "识字能手",
+          description: "认识50个新字",
+          progress: 0,
+          target: 50,
+          earned: false
+        },
+        persistentReader: {
+          name: "坚持不懈",
+          description: "每月阅读25天",
+          progress: 0,
+          target: 25,
+          earned: false
+        }
+      }
+    };
+
+    // 当前日期
+    const today = new Date();
+    let currentMonth = today.getMonth();
+    let currentYear = today.getFullYear();
+
+    // DOM元素
+    const calendarGrid = document.getElementById('calendar-grid');
+    const currentMonthElement = document.getElementById('current-month');
+    const prevMonthButton = document.getElementById('prev-month');
+    const nextMonthButton = document.getElementById('next-month');
+    const welcomeSection = document.getElementById('welcome-section');
+    const calendarSection = document.getElementById('calendar-section');
+    const storySection = document.getElementById('story-section');
+    const achievementSection = document.getElementById('achievement-section');
+    const backToCalendarButton = document.getElementById('back-to-calendar');
+    const backToMainButton = document.getElementById('back-to-main');
+    const achievementButton = document.getElementById('achievement-btn');
+    const storyDateElement = document.getElementById('story-date');
+    const storyTitleElement = document.getElementById('story-title');
+    const storyImageElement = document.getElementById('story-image');
+    const newCharactersElement = document.getElementById('new-characters');
+    const storyContentElement = document.getElementById('story-content');
+    const completeStoryButton = document.getElementById('complete-story');
+    const completionModal = document.getElementById('completion-modal');
+    const closeModalButton = document.getElementById('close-modal');
+    const rewardPointsElement = document.getElementById('reward-points');
+    const userPointsElement = document.getElementById('user-points');
+    const daysReadElement = document.getElementById('days-read');
+    const charsLearnedElement = document.getElementById('chars-learned');
+    const badgesEarnedElement = document.getElementById('badges-earned');
+
+    // 徽章元素
+    const badge1Progress = document.getElementById('badge-1-progress');
+    const badge1Status = document.getElementById('badge-1-status');
+    const badge2Progress = document.getElementById('badge-2-progress');
+    const badge2Status = document.getElementById('badge-2-status');
+    const badge3Progress = document.getElementById('badge-3-progress');
+    const badge3Status = document.getElementById('badge-3-status');
+    const badge4Progress = document.getElementById('badge-4-progress');
+    const badge4Status = document.getElementById('badge-4-status');
+
+    // 初始化
+    function init() {
+      // 从本地存储加载用户数据
+      loadUserData();
+      
+      // 生成日历
+      generateCalendar(currentYear, currentMonth);
+      
+      // 更新用户数据显示
+      updateUserDataDisplay();
+      
+      // 更新徽章进度
+      updateBadgesProgress();
+      
+      // 添加事件监听器
+      addEventListeners();
+    }
+
+    // 从本地存储加载用户数据
+    function loadUserData() {
+      const savedData = localStorage.getItem('readingAppUserData');
+      if (savedData) {
+        userData = JSON.parse(savedData);
+      }
+    }
+
+    // 保存用户数据到本地存储
+    function saveUserData() {
+      localStorage.setItem('readingAppUserData', JSON.stringify(userData));
+    }
+
+    // 生成日历
+    function generateCalendar(year, month) {
+      // 清空日历网格
+      calendarGrid.innerHTML = '';
+      
+      // 设置当前月份显示
+      const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+      currentMonthElement.textContent = `${year}年${monthNames[month]}`;
+      
+      // 获取当月第一天是星期几
+      const firstDay = new Date(year, month, 1).getDay();
+      
+      // 获取当月的天数
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      
+      // 添加空白格子
+      for (let i = 0; i < firstDay; i++) {
+        const emptyDay = document.createElement('div');
+        emptyDay.className = 'calendar-day calendar-day-disabled';
+        calendarGrid.appendChild(emptyDay);
+      }
+      
+      // 添加日期格子
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month, day);
+        const dateString = date.toISOString().split('T')[0];
+        
+        const dayElement = document.createElement('div');
+        dayElement.className = 'calendar-day';
+        
+        // 检查是否是今天
+        const isToday = date.getDate() === today.getDate() && 
+                        date.getMonth() === today.getMonth() && 
+                        date.getFullYear() === today.getFullYear();
+        
+        // 检查是否已完成阅读
+        const isCompleted = userData.completedDays.includes(dateString);
+        
+        // 检查是否是未来日期
+        const isFuture = date > today;
+        
+        // 设置样式
+        if (isCompleted) {
+          dayElement.classList.add('calendar-day-completed');
+        } else if (isToday) {
+          dayElement.classList.add('calendar-day-today');
+        } else if (isFuture) {
+          dayElement.classList.add('calendar-day-future');
+        }
+        
+        // 添加日期数字
+        dayElement.textContent = day;
+        
+        // 如果不是未来日期且有故事，添加点击事件
+        const story = stories.find(s => s.date === dateString);
+        if (!isFuture && story) {
+          dayElement.style.cursor = 'pointer';
+          dayElement.addEventListener('click', () => showStory(story));
+        }
+        
+        calendarGrid.appendChild(dayElement);
+      }
+    }
+
+    // 显示故事
+    function showStory(story) {
+      // 隐藏日历区域，显示故事区域
+      calendarSection.classList.add('hidden');
+      welcomeSection.classList.add('hidden');
+      storySection.classList.remove('hidden');
+      
+      // 设置故事内容
+      storyDateElement.textContent = formatDate(story.date);
+      storyTitleElement.textContent = story.title;
+      storyImageElement.src = story.image;
+      storyImageElement.alt = story.title;
+      
+      // 设置新字
+      newCharactersElement.innerHTML = '';
+      story.newCharacters.forEach(char => {
+        const charElement = document.createElement('span');
+        charElement.className = 'character-highlight text-lg';
+        charElement.textContent = char;
+        charElement.addEventListener('click', () => speakCharacter(char));
+        newCharactersElement.appendChild(charElement);
+      });
+      
+      // 设置故事内容
+      storyContentElement.innerHTML = story.content;
+      
+      // 为故事内容中的新字添加点击事件
+      const highlightElements = storyContentElement.querySelectorAll('.character-highlight');
+      highlightElements.forEach(element => {
+        element.addEventListener('click', () => speakCharacter(element.textContent));
+      });
+      
+      // 保存当前故事
+      currentStory = story;
+    }
+
+    // 返回日历
+    function backToCalendar() {
+      storySection.classList.add('hidden');
+      achievementSection.classList.add('hidden');
+      welcomeSection.classList.remove('hidden');
+      calendarSection.classList.remove('hidden');
+    }
+
+    // 显示成就区域
+    function showAchievements() {
+      welcomeSection.classList.add('hidden');
+      calendarSection.classList.add('hidden');
+      achievementSection.classList.remove('hidden');
+    }
+
+    // 完成阅读
+    function completeStory() {
+      if (!currentStory) return;
+      
+      const dateString = currentStory.date;
+      
+      // 如果已经完成，不重复奖励
+      if (userData.completedDays.includes(dateString)) {
+        alert('你已经完成了今天的阅读任务！');
+        return;
+      }
+      
+      // 添加到已完成天数
+      userData.completedDays.push(dateString);
+      
+      // 添加积分
+      const pointsEarned = 10;
+      userData.points += pointsEarned;
+      
+      // 添加新字到已学列表
+      currentStory.newCharacters.forEach(char => {
+        if (!userData.learnedCharacters.includes(char)) {
+          userData.learnedCharacters.push(char);
+        }
+      });
+      
+      // 更新连续阅读天数
+      updateConsecutiveDays(dateString);
+      
+      // 更新徽章进度
+      updateBadgesProgress();
+      
+      // 保存用户数据
+      saveUserData();
+      
+      // 更新用户数据显示
+      updateUserDataDisplay();
+      
+      // 更新日历
+      generateCalendar(currentYear, currentMonth);
+      
+      // 显示完成弹窗
+      rewardPointsElement.textContent = pointsEarned;
+      completionModal.classList.remove('hidden');
+      
+      // 播放完成音效
+      playCompletionSound();
+    }
+
+    // 更新连续阅读天数
+    function updateConsecutiveDays(dateString) {
+      if (!userData.lastReadDate) {
+        userData.consecutiveDays = 1;
+      } else {
+        const lastDate = new Date(userData.lastReadDate);
+        const currentDate = new Date(dateString);
+        
+        // 计算日期差
+        const diffTime = Math.abs(currentDate - lastDate);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        if (diffDays === 1) {
+          userData.consecutiveDays++;
+        } else if (diffDays > 1) {
+          userData.consecutiveDays = 1;
+        }
+      }
+      
+      userData.lastReadDate = dateString;
+    }
+
+    // 更新徽章进度
+    function updateBadgesProgress() {
+      // 阅读小达人：连续阅读7天
+      userData.badges.readingStar.progress = userData.consecutiveDays;
+      if (userData.badges.readingStar.progress >= userData.badges.readingStar.target) {
+        userData.badges.readingStar.earned = true;
+      }
+      
+      // 故事王：阅读15个故事
+      userData.badges.storyKing.progress = userData.completedDays.length;
+      if (userData.badges.storyKing.progress >= userData.badges.storyKing.target) {
+        userData.badges.storyKing.earned = true;
+      }
+      
+      // 识字能手：认识50个新字
+      userData.badges.characterMaster.progress = userData.learnedCharacters.length;
+      if (userData.badges.characterMaster.progress >= userData.badges.characterMaster.target) {
+        userData.badges.characterMaster.earned = true;
+      }
+      
+      // 坚持不懈：每月阅读25天
+      const currentMonth = today.getMonth();
+      const currentYear = today.getFullYear();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      
+      let daysReadThisMonth = 0;
+      userData.completedDays.forEach(dateString => {
+        const date = new Date(dateString);
+        if (date.getMonth() === currentMonth && date.getFullYear() === currentYear) {
+          daysReadThisMonth++;
+        }
+      });
+      
+      userData.badges.persistentReader.progress = daysReadThisMonth;
+      if (userData.badges.persistentReader.progress >= userData.badges.persistentReader.target) {
+        userData.badges.persistentReader.earned = true;
+      }
+      
+      // 更新徽章显示
+      updateBadgesDisplay();
+    }
+
+    // 更新徽章显示
+    function updateBadgesDisplay() {
+      // 徽章1：阅读小达人
+      const badge1Percent = Math.min(100, (userData.badges.readingStar.progress / userData.badges.readingStar.target) * 100);
+      badge1Progress.style.width = `${badge1Percent}%`;
+      badge1Status.textContent = `已连续阅读${userData.badges.readingStar.progress}天`;
+      if (userData.badges.readingStar.earned) {
+        badge1Status.textContent = '已获得';
+        badge1Status.classList.add('text-green-600');
+      }
+      
+      // 徽章2：故事王
+      const badge2Percent = Math.min(100, (userData.badges.storyKing.progress / userData.badges.storyKing.target) * 100);
+      badge2Progress.style.width = `${badge2Percent}%`;
+      badge2Status.textContent = `已阅读${userData.badges.storyKing.progress}个故事`;
+      if (userData.badges.storyKing.earned) {
+        badge2Status.textContent = '已获得';
+        badge2Status.classList.add('text-green-600');
+      }
+      
+      // 徽章3：识字能手
+      const badge3Percent = Math.min(100, (userData.badges.characterMaster.progress / userData.badges.characterMaster.target) * 100);
+      badge3Progress.style.width = `${badge3Percent}%`;
+      badge3Status.textContent = `已认识${userData.badges.characterMaster.progress}个新字`;
+      if (userData.badges.characterMaster.earned) {
+        badge3Status.textContent = '已获得';
+        badge3Status.classList.add('text-green-600');
+      }
+      
+      // 徽章4：坚持不懈
+      const badge4Percent = Math.min(100, (userData.badges.persistentReader.progress / userData.badges.persistentReader.target) * 100);
+      badge4Progress.style.width = `${badge4Percent}%`;
+      badge4Status.textContent = `本月已阅读${userData.badges.persistentReader.progress}天`;
+      if (userData.badges.persistentReader.earned) {
+        badge4Status.textContent = '已获得';
+        badge4Status.classList.add('text-green-600');
+      }
+      
+      // 更新徽章数量
+      const earnedBadges = Object.values(userData.badges).filter(badge => badge.earned).length;
+      badgesEarnedElement.textContent = `${earnedBadges} 个`;
+    }
+
+    // 更新用户数据显示
+    function updateUserDataDisplay() {
+      userPointsElement.textContent = userData.points;
+      daysReadElement.textContent = `${userData.completedDays.length} 天`;
+      charsLearnedElement.textContent = `${userData.learnedCharacters.length} 个`;
+      
+      // 更新徽章数量
+      const earnedBadges = Object.values(userData.badges).filter(badge => badge.earned).length;
+      badgesEarnedElement.textContent = `${earnedBadges} 个`;
+    }
+
+    // 播放完成音效
+    function playCompletionSound() {
+      // 使用Web Speech API播放完成音效
+      const utterance = new SpeechSynthesisUtterance('太棒了！你完成了今天的阅读任务！');
+      utterance.lang = 'zh-CN';
+      utterance.rate = 0.9;
+      utterance.pitch = 1.2;
+      speechSynthesis.speak(utterance);
+      
+      // 创建庆祝效果
+      createConfetti();
+    }
+
+    // 创建庆祝效果
+    function createConfetti() {
+      const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+      
+      for (let i = 0; i < 100; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = `${Math.random() * 100}vw`;
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = `${Math.random() * 5}s`;
+        document.body.appendChild(confetti);
+        
+        // 动画结束后移除元素
+        confetti.addEventListener('animationend', () => {
+          document.body.removeChild(confetti);
+        });
+      }
+    }
+
+    // 朗读汉字
+    function speakCharacter(char) {
+      // 使用Web Speech API朗读汉字
+      const utterance = new SpeechSynthesisUtterance(char);
+      utterance.lang = 'zh-CN';
+      utterance.rate = 0.8;
+      utterance.pitch = 1.1;
+      speechSynthesis.speak(utterance);
+      
+      // 添加视觉反馈
+      const charElements = document.querySelectorAll('.character-highlight');
+      charElements.forEach(element => {
+        if (element.textContent === char) {
+          element.classList.add('animate-pulse');
+          setTimeout(() => {
+            element.classList.remove('animate-pulse');
+          }, 1000);
+        }
+      });
+    }
+
+    // 格式化日期
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+    }
+
+    // 添加事件监听器
+    function addEventListeners() {
+      // 上一个月按钮
+      prevMonthButton.addEventListener('click', () => {
+        currentMonth--;
+        if (currentMonth < 0) {
+          currentMonth = 11;
+          currentYear--;
+        }
+        generateCalendar(currentYear, currentMonth);
+      });
+      
+      // 下一个月按钮
+      nextMonthButton.addEventListener('click', () => {
+        currentMonth++;
+        if (currentMonth > 11) {
+          currentMonth = 0;
+          currentYear++;
+        }
+        generateCalendar(currentYear, currentMonth);
+      });
+      
+      // 返回日历按钮
+      backToCalendarButton.addEventListener('click', backToCalendar);
+      
+      // 返回主页按钮
+      backToMainButton.addEventListener('click', backToCalendar);
+      
+      // 成就按钮
+      achievementButton.addEventListener('click', showAchievements);
+      
+      // 完成阅读按钮
+      completeStoryButton.addEventListener('click', completeStory);
+      
+      // 关闭弹窗按钮
+      closeModalButton.addEventListener('click', () => {
+        completionModal.classList.add('hidden');
+        backToCalendar();
+      });
+    }
+
+    // 当前故事
+    let currentStory = null;
+
+    // 初始化应用
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
